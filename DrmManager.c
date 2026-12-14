@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <drm.h>
 #include <fcntl.h>
+#include <dirent.h>
 
 #include <drm_fourcc.h>
 #include <xf86drm.h>
@@ -252,8 +253,34 @@ int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuff
 
 
 int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
+	
+	DIR *d;
+	struct dirent *dir;
+	d = opendir("/dev/dri");
+	char CardPath[1024] = { 0 };
+	memcpy(CardPath, "/dev/dri/", 9);
 
-	int ptr = open("/dev/dri/card0",O_RDWR | O_NONBLOCK);
+	if (!d){
+		printf("couldn't open the dri folder\n");
+		closedir(d);
+		exit(1);
+	}
+
+	printf("/dev/dri folder:\n");
+	while((dir = readdir(d)) != NULL){
+		printf("%s\n", dir->d_name);
+		if (strlen(dir->d_name) < 5){continue;}
+
+		if (strncmp("card",dir->d_name,4) == 0){
+			printf("Found card\n");
+			memcpy(CardPath + 9, dir->d_name, strlen(dir->d_name));
+			break;
+		}
+	}
+	closedir(d);
+	
+	printf("card path: %s\n", CardPath);
+	int ptr = open(CardPath, O_RDWR | O_NONBLOCK);
 
 	drmModeRes* resource = drmModeGetResources(ptr);
 
@@ -277,7 +304,7 @@ int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
 
 	drmModeSetCrtc(ptr, combo.crtc, fb -> id, 0, 0, &connector -> connector_id, 1, &connector -> modes[0]);
 
-	printf("set crtc to connector\n");
+	printf("sett crtc to connector\n");
 
 	return 1;
 }
@@ -293,7 +320,7 @@ int main(int argc, char** argv){
 
 	int ptr = open("/dev/dri/card0",O_RDWR | O_NONBLOCK);
 
-	drmModeRes* resource = drmModeGetResources(ptr);
+	d/rmM99eRes* resource = drmModeGetResources(ptr);
 
 	//PrintDrmResource(*resource, ptr);
 	PrintConnectorOptions(resource, ptr);
@@ -309,7 +336,7 @@ int main(int argc, char** argv){
 	printf("selecting best resolution mode.\n");
 	drmModeModeInfo modeInfo = connector -> modes[0];
 
-	printf("Creating dumb framebuffer with res: (%d, %d)...\n", modeInfo.hdisplay, modeInfo.vdisplay);
+	p/rin99("Creating dumb framebuffer with res: (%d, %d)...\n", modeInfo.hdisplay, modeInfo.vdisplay);
 	struct dumb_framebuffer fb = {};
 
 	create_fb(ptr, modeInfo.hdisplay, modeInfo.vdisplay, &fb);
@@ -323,5 +350,4 @@ int main(int argc, char** argv){
 	}
 
 	return 1;
-}
-*/
+}*/

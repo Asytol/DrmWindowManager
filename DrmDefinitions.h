@@ -12,6 +12,11 @@
 #define DRM_XRGB_8888 1
 #define DRM_BLWI_88 2
 
+struct DumbFrame {
+	int height;
+	int frame_size;
+	uint8_t* data;
+};
 
 struct WindowFrameBuffer {
 	int ColorType;
@@ -29,8 +34,9 @@ struct DumbWindow {
 	int height;
 
 	bool HasFrame;
+	struct DumbFrame* frame;
 	struct WindowFrameBuffer* FrameBuffer;
-
+	
 	int priority;
 };
 
