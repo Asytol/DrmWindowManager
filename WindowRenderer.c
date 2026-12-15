@@ -33,13 +33,13 @@ int DrawFrame(struct DumbWindow* window){
 	}
 	if (height < 0){return -1;}
 
-	BufferData += (((window->PositionY - height) * BackBuffer->width) + 10 * window->PositionY) * PixelSize
+	BufferData += (((window->PositionY - height) * BackBuffer->width)) * PixelSize;
 	BufferData += window->PositionX * PixelSize;
 
 	for (int i = 0; i < height; i++){
 		
 		memcpy(BufferData, frame->data, window->width*PixelSize);
-		BufferData += BackBuffer->width*PixelSize + 10 * PixelSize;
+		BufferData += BackBuffer->width*PixelSize;
 	}
 
 	return 0;
