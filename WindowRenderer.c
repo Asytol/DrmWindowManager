@@ -9,8 +9,6 @@
 
 struct dumb_framebuffer* FrontBuffer;
 struct dumb_framebuffer* BackBuffer = NULL;
-int ErrorAdjustment = 0;
-int PixelSize = 4;
 
 int RenderToScreen(){
 	struct dumb_framebuffer* PreviousFrontBuffer = FrontBuffer;
@@ -35,13 +33,13 @@ int DrawFrame(struct DumbWindow* window){
 	}
 	if (height < 0){return -1;}
 
-	BufferData += (((window->PositionY - height) * BackBuffer->width)) * PixelSize;
-	BufferData += window->PositionX * PixelSize;
+	BufferData += (((window->PositionY - height) * BackBuffer->width)) * BackBuffer->pixel_size;
+	BufferData += window->PositionX * BackBuffer->pixel_size;
 
 	for (int i = 0; i < height; i++){
 		
-		memcpy(BufferData, frame->data, window->width*PixelSize);
-		BufferData += BackBuffer->width*PixelSize;
+		memcpy(BufferData, frame->data, window->width*BackBuffer->pixel_size);
+		BufferData += BackBuffer->width*BackBuffer->pixel_size;
 	}
 
 	return 0;
@@ -54,12 +52,12 @@ int DrawWindow(struct DumbWindow* window){
  
 	struct WindowFrameBuffer* WindowBuffer = window->FrameBuffer;
 
-	BufferData += (window->PositionY * BackBuffer->width) * PixelSize + ErrorAdjustment * window->PositionY; 
-	BufferData += window->PositionX * PixelSize; 
+	BufferData += (window->PositionY * BackBuffer->width) * BackBuffer->pixel_size + BackBuffer->ErrorAdjustment * window->PositionY; 
+	BufferData += window->PositionX * BackBuffer->pixel_size; 
 	// -----
-	int width = window->width * PixelSize;
+	int width = window->width * BackBuffer->pixel_size;
 	if ((window->width + window->PositionX) > BackBuffer->width){
-		width = (BackBuffer->width - window->PositionX)*PixelSize;
+		width = (BackBuffer->width - window->PositionX)*BackBuffer->pixel_size;
 	}
 	if (width < 0){return 9;}
 	// ---
@@ -73,7 +71,7 @@ int DrawWindow(struct DumbWindow* window){
 		if ((window->PositionY + i) > BackBuffer->height){return 11;}
 		
 		memcpy(BufferData, (WindowBuffer->data + (i * window->width * WindowBuffer->PixelSize)), width);
-		BufferData += BackBuffer->width*PixelSize + ErrorAdjustment;
+		BufferData += BackBuffer->width*BackBuffer->pixel_size + BackBuffer->ErrorAdjustment;
 	}
 
 	if (window->HasFrame == true){
@@ -92,15 +90,9 @@ int AssignFramebuffer(struct dumb_framebuffer* buffer){
 	BackBuffer->data = malloc(FrontBuffer->size);
 	memcpy(BackBuffer, FrontBuffer, sizeof(struct dumb_framebuffer ));
 	memcpy(BackBuffer->data, FrontBuffer->data, FrontBuffer->size);
-	PixelSize = buffer->size/(buffer->width * buffer->height);
-	ErrorAdjustment = 0;
-	
-	if ((buffer->size - buffer->width*buffer->height) != 0){
-		ErrorAdjustment = ((buffer->size - (buffer->width*buffer->height)*PixelSize))/buffer->height;
-	}
 
-	printf("Set pixel size to: %d | size:%d|width:%d|height:%d\n",PixelSize,buffer->size,buffer->width,buffer->height);
+	printf("Set pixel size to: %d | size:%d|width:%d|height:%d\n",BackBuffer->pixel_size,buffer->size,buffer->width,buffer->height);
 
-	return PixelSize;
+	return 0;
 }
 

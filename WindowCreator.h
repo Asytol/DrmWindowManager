@@ -11,7 +11,7 @@
 
 struct DumbWindow* CreateWindow(struct DumbWindow* Window,int Width, int Height);
 
-struct WindowFrameBuffer* AssignBufferToWindow(struct WindowFrameBuffer* Buffer,struct DumbWindow* Window, int ColorType);
+struct WindowFrameBuffer* AssignBufferToWindow(struct WindowFrameBuffer* buffer,struct DumbWindow* Window, int ColorType);
 
 int FreeWindow(struct DumbWindow* window);
 

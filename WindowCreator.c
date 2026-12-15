@@ -17,20 +17,20 @@ struct DumbWindow* CreateWindow(struct DumbWindow* Window,int Width, int Height)
 	return Window;
 }
 
-struct WindowFrameBuffer* AssignBufferToWindow(struct WindowFrameBuffer* Buffer,struct DumbWindow* Window, int ColorType){
+struct WindowFrameBuffer* AssignBufferToWindow(struct WindowFrameBuffer* buffer,struct DumbWindow* Window, int ColorType){
 
 	switch(ColorType){
 		case DRM_ARGB_8888:
-			Buffer -> BufferSize = (Window->width * Window->height) * 4;
-			Buffer -> PixelSize = 4;
+			buffer -> BufferSize = (Window->width * Window->height) * 4;
+			buffer -> PixelSize = 4;
 			break;
 		case DRM_XRGB_8888:
-			Buffer -> BufferSize = (Window->width * Window->height) * 4;
-			Buffer -> PixelSize = 4;
+			buffer -> BufferSize = (Window->width * Window->height) * 4;
+			buffer -> PixelSize = 4;
 			break;
 		case DRM_BLWI_88:
-			Buffer -> BufferSize = (Window->width * Window->height) * 2;
-			Buffer -> PixelSize = 2;
+			buffer -> BufferSize = (Window->width * Window->height) * 2;
+			buffer -> PixelSize = 2;
 			break;
 		default:
 			printf("Color format not recognized\n");
@@ -38,10 +38,10 @@ struct WindowFrameBuffer* AssignBufferToWindow(struct WindowFrameBuffer* Buffer,
 	}
 
 
-	Buffer->data = malloc(sizeof(uint8_t ) * Buffer->BufferSize);
-	memset(Buffer->data, 255, Buffer->BufferSize);
-	Window -> FrameBuffer = Buffer;
-	return Buffer;
+	buffer->data = malloc(sizeof(uint8_t ) * buffer->BufferSize);
+	memset(buffer->data, 255, buffer->BufferSize);
+	Window -> FrameBuffer = buffer;
+	return buffer;
 }
 
 int FreeWindow(struct DumbWindow* window){

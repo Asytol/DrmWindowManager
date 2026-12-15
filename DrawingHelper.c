@@ -8,12 +8,10 @@
 uint8_t* FastBuffer;
 bool FastBufferActivated = false;
 int FastBufferSize;
-int PixelSize_t;
 
-int ActivateFastBuffer(struct dumb_framebuffer* buffer, int PixelSize){
+int ActivateFastBuffer(struct dumb_framebuffer* buffer){
 	if (FastBufferActivated == true){return -1;}
-	PixelSize_t = PixelSize;
-	FastBufferSize = buffer->width * PixelSize;
+	FastBufferSize = buffer->width * buffer->pixel_size;
 	FastBuffer = malloc(FastBufferSize);
 	FastBufferActivated = true;
 	return 0;
@@ -42,36 +40,36 @@ int allocate_ARGB8888(uint8_t* color,uint8_t alpha, uint8_t red, uint8_t green, 
 	return 0;
 }
 
-int DrawSquare(struct DumbWindow* window,int x_pos, int y_pos ,int width, int height, int COLORTYPE, void* colors){
+int DrawSquare(struct dumb_framebuffer* fb,struct DumbWindow* window,int x_pos, int y_pos ,int width, int height, int COLORTYPE, void* colors){
 	struct WindowFrameBuffer* window_buffer = window->FrameBuffer;
 	uint8_t* data_ptr = window_buffer->data;
 
-	data_ptr += x_pos * PixelSize_t;
-	data_ptr += y_pos * window->width * PixelSize_t;
+	data_ptr += x_pos * fb->pixel_size;
+	data_ptr += y_pos * window->width * fb->pixel_size;
 
 	if (COLORTYPE == 0){
 		uint8_t* ARGB = (uint8_t* )colors;
 		
-		if (FillFastBuffer(ARGB, 4, width * PixelSize_t) < 0){
+		if (FillFastBuffer(ARGB, 4, width * fb->pixel_size) < 0){
 			printf("Enable fast buffer with 'ActivateFastBuffer()\n");
 			return -1;
 		}
 		for(int i = 0; i < height; i++){
-			memcpy(data_ptr, FastBuffer, width * PixelSize_t);
-			data_ptr += window->width * PixelSize_t;
+			memcpy(data_ptr, FastBuffer, width * fb->pixel_size);
+			data_ptr += window->width * fb->pixel_size;
 		}
 		return 0;
 	}
 	if (COLORTYPE == 1){
 		uint8_t* XRGB = (uint8_t* )colors;
 		
-		if (FillFastBuffer(XRGB, 4, width * PixelSize_t) < 0){
+		if (FillFastBuffer(XRGB, 4, width * fb->pixel_size) < 0){
 			printf("Enable fast buffer with 'ActivateFastBuffer()\n");
 			return -1;
 		}
 		for(int i = 0; i < height; i++){
-			memcpy(data_ptr, FastBuffer, width * PixelSize_t);
-			data_ptr += window->width * PixelSize_t;
+			memcpy(data_ptr, FastBuffer, width * fb->pixel_size);
+			data_ptr += window->width * fb->pixel_size;
 		}
 		return 0;
 	}

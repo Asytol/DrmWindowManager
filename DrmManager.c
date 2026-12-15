@@ -215,11 +215,14 @@ int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuff
 	fb -> stride = create.pitch;
 	fb -> handle = create.handle;
 	fb -> size = create.size;
-
+	fb -> pixel_size = fb->size/(fb->width * fb->height);
+	fb -> ErrorAdjustment = ((fb->size - (fb->width*fb->height)*fb->pixel_size))/fb->height;
+	
 	uint32_t handles[4] = { fb -> handle };
 	uint32_t strides[4] = { fb -> stride };
 	uint32_t offsets[4] = { 0 };
-
+	
+	printf("stride: %d\n",fb -> stride);
 	printf("frame buffer created\n");
 
 	ret = drmModeAddFB2(drm_fd, width, height, DRM_FORMAT_XRGB8888, handles, strides, offsets, &fb -> id, 0);

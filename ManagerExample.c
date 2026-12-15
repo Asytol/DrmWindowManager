@@ -55,7 +55,7 @@ int main(int argc, char** argv){
 	ActivateFastBuffer(&fb);
 
 	allocate_ARGB8888(colors, 255, 240, 20, 40);
-	DrawSquare(&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
+	DrawSquare(&fb,&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
 
 	tty_raw(0);
 	struct KeyboardEvent event;

@@ -24,6 +24,8 @@ struct dumb_framebuffer {
 	uint32_t size;
 
 	uint8_t* data;
+	uint8_t pixel_size;
+	int ErrorAdjustment;
 };
 
 struct crtc_encoder_combo {
