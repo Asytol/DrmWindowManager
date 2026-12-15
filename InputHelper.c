@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <termios.h>
 #include <unistd.h>
+#include <sys/mman.h>
 
 #include <stdbool.h>
 #include <string.h>
@@ -79,4 +80,36 @@ int tty_reset(int fd){
 		} 
 	}
 	return 0;
-};
+}
+
+int ListeningLoop(int fd, struct KeyboardEvent* event){
+
+	while(1){
+
+	}
+}
+
+struct KeyboardEvent* StartListener(int fd, struct KeyboardEvent* event){
+	tty_raw(fd);
+	pid_t pid;
+	
+	event = mmap(event, sizeof(*event), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+
+	pid = fork();
+	if (pid == 0){
+		ListeningLoop(fd, event);
+		return 0;
+	}
+	else{
+		return 0;
+	}
+
+	return event;
+}
+
+int StopListener(int fd){
+	tty_reset(fd);
+
+
+	return 0;
+}
