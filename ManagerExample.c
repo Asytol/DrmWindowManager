@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -12,21 +13,37 @@
 
 #define WindowColor 255
 
-int HandleInput(struct KeyboardEvent event, struct DumbWindow* window){
-	if (event.buffer[0] == 'd'){
+//Game portion
+struct Object {
+	
+};
+
+
+
+//Drm portion
+int HandleInput(struct KeyboardEvent* event, struct DumbWindow* window){
+	
+	if (event->buffer[0] == 'd'){
 		window->PositionX++;
+		ClearKeyboardBuffer(event);
 	}
-	else if (event.buffer[0] == 'a'){
+	else if (event->buffer[0] == 'a'){
 		window->PositionX--;
+		printf("yes\n");
+		ClearKeyboardBuffer(event);
 	}
-	else if (event.buffer[0] == 'w'){
-		window->PositionY -= 1;
+	else if (event->buffer[0] == 'w'){
+		window->PositionY--;
+		ClearKeyboardBuffer(event);
 	}
-	else if (event.buffer[0] == 's'){
-		window->PositionY += 1;
+	else if (event->buffer[0] == 's'){
+		window->PositionY++;
+		ClearKeyboardBuffer(event);
 	}
 
 }
+
+struct KeyboardEvent* key_event;
 
 int main(int argc, char** argv){
 	
@@ -58,13 +75,13 @@ int main(int argc, char** argv){
 	DrawSquare(&fb,&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
 
 	tty_raw(0);
-	struct KeyboardEvent event;
+
+	key_event = StartListener(0);
 	
 	while(1){
 		DrawWindow(&MainWindow);
 
-		GetKeyboardEvent(0,&event);
-		HandleInput(event, &MainWindow);
+		HandleInput(key_event, &MainWindow);
 	}
 
 	tty_reset(0);

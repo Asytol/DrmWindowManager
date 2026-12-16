@@ -9,6 +9,15 @@ uint8_t* FastBuffer;
 bool FastBufferActivated = false;
 int FastBufferSize;
 
+struct DrawChunk{
+	int height;
+	int width;
+	int pos_y;
+	int pos_x;
+
+	uint8_t* data;
+};
+
 int ActivateFastBuffer(struct dumb_framebuffer* buffer){
 	if (FastBufferActivated == true){return -1;}
 	FastBufferSize = buffer->width * buffer->pixel_size;
@@ -75,4 +84,16 @@ int DrawSquare(struct dumb_framebuffer* fb,struct DumbWindow* window,int x_pos, 
 	}
 
 	return -1;
+}
+
+int DrawChunk(struct dumb_framebuffer* fb, struct DumbWindow* window, struct DrawChunk* chunk){
+	uint8_t* data_ptr = window->FrameBuffer->data;	
+
+	data_ptr += chunk->pos_x * fb->pixel_size;
+	data_ptr += chunk->pos_y* window->width* fb->pixel_size; 
+
+	for (int i = 0; i < chunk->height; i++){
+		memcpy(data_ptr,chunk->data,chunk->width * fb->pixel_size);
+		data_ptr += window->width* fb->pixel_size;
+	}
 }

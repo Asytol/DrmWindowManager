@@ -15,9 +15,16 @@
 struct KeyboardEvent {
 	char buffer[KeyEventBuffSize];
 	int buffer_position;
+	bool read_input;
 
 	bool BufferingSignal;
 };
+
+
+
+struct KeyboardEvent* StartListener(int fd);
+
+int ClearKeyboardBuffer(struct KeyboardEvent* event);
 
 int GetKeyboardEvent(int fd, struct KeyboardEvent* event);
 
