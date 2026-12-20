@@ -7,11 +7,19 @@
 
 #include <stdint.h>
 
+struct drm_square {
+    int height;
+    int width;
+    int color_type;
+    uint8_t* data;
+};
+
+int CreateSquare(struct drm_square* square, int height, int width);
+
 int ActivateFastBuffer(struct dumb_framebuffer* buffer);
 
 int allocate_ARGB8888(uint8_t* color,uint8_t alpha, uint8_t red, uint8_t green, uint8_t blue);
 
-int DrawSquare(struct dumb_framebuffer* fb,struct DumbWindow* window,int x_pos, int y_pos ,int width, int height, int COLORTYPE, void* colors);
-
+int DrawSquareToWindow(struct DumbWindow* window, struct drm_square* square, int pos_x, int pos_y);
 
 #endif

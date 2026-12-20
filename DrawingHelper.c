@@ -1,3 +1,4 @@
+#include "DrawingHelper.h"
 #include "DrmDefinitions.h"
 #include "DrmManager.h"
 #include "WindowRenderer.h"
@@ -17,6 +18,35 @@ struct DrawChunk{
 
 	uint8_t* data;
 };
+
+int CreateSquare(struct drm_square* square,int height, int width){
+
+	square->height = height;
+	square->width = width;
+
+	square->data = malloc(sizeof(uint8_t) * height * width * 4);
+
+	return 0;
+}
+
+int DrawSquareToWindow(struct DumbWindow* window, struct drm_square* square, int pos_x, int pos_y){
+	struct WindowFrameBuffer* window_buffer = window->FrameBuffer;
+	uint8_t* data_ptr = window_buffer->data;
+
+	data_ptr += pos_x * window_buffer->PixelSize;
+	data_ptr += pos_y * window->width * window_buffer->PixelSize;
+	
+	uint8_t* sq_data_ptr = square->data;
+	for(int i = 0; i < square->height; i++){
+		memcpy(data_ptr, sq_data_ptr, square->width * window_buffer->PixelSize);
+
+		data_ptr += window->width * window_buffer->PixelSize;
+		sq_data_ptr += square->width * window_buffer->PixelSize;
+	}
+
+
+	return 0;
+}
 
 int ActivateFastBuffer(struct dumb_framebuffer* buffer){
 	if (FastBufferActivated == true){return -1;}
@@ -47,43 +77,6 @@ int allocate_ARGB8888(uint8_t* color,uint8_t alpha, uint8_t red, uint8_t green, 
 
 	color[0] = alpha; color[1] = red; color[2] = green; color[3] = blue;
 	return 0;
-}
-
-int DrawSquare(struct dumb_framebuffer* fb,struct DumbWindow* window,int x_pos, int y_pos ,int width, int height, int COLORTYPE, void* colors){
-	struct WindowFrameBuffer* window_buffer = window->FrameBuffer;
-	uint8_t* data_ptr = window_buffer->data;
-
-	data_ptr += x_pos * fb->pixel_size;
-	data_ptr += y_pos * window->width * fb->pixel_size;
-
-	if (COLORTYPE == 0){
-		uint8_t* ARGB = (uint8_t* )colors;
-		
-		if (FillFastBuffer(ARGB, 4, width * fb->pixel_size) < 0){
-			printf("Enable fast buffer with 'ActivateFastBuffer()\n");
-			return -1;
-		}
-		for(int i = 0; i < height; i++){
-			memcpy(data_ptr, FastBuffer, width * fb->pixel_size);
-			data_ptr += window->width * fb->pixel_size;
-		}
-		return 0;
-	}
-	if (COLORTYPE == 1){
-		uint8_t* XRGB = (uint8_t* )colors;
-		
-		if (FillFastBuffer(XRGB, 4, width * fb->pixel_size) < 0){
-			printf("Enable fast buffer with 'ActivateFastBuffer()\n");
-			return -1;
-		}
-		for(int i = 0; i < height; i++){
-			memcpy(data_ptr, FastBuffer, width * fb->pixel_size);
-			data_ptr += window->width * fb->pixel_size;
-		}
-		return 0;
-	}
-
-	return -1;
 }
 
 int DrawChunk(struct dumb_framebuffer* fb, struct DumbWindow* window, struct DrawChunk* chunk){

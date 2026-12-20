@@ -57,6 +57,7 @@ int main(int argc, char** argv){
 		printf("Failed to open frame buffer");
 		return 1;
 	}
+	printf("succesfully opened frame buffer\n");
 
 	struct DumbWindow MainWindow;
 	CreateWindow(&MainWindow,300, 300);
@@ -67,19 +68,20 @@ int main(int argc, char** argv){
 
 	struct WindowFrameBuffer FrameBuffer;
 	AssignBufferToWindow(&FrameBuffer,&MainWindow, DRM_ARGB_8888);
-	
+
 	memset(FrameBuffer.data, WindowColor,300*300*4);
 
-	uint8_t* colors;
-	ActivateFastBuffer(double_fb.back);
+	struct drm_square square;
+	CreateSquare(&square, 40, 40);
+	memset(square.data, 0x00, 40*40*4);
 
-	allocate_ARGB8888(colors, 255, 240, 20, 40);
-	DrawSquare(double_fb.back,&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
+	DrawSquareToWindow(&MainWindow, &square, 20, 20);
 
 	tty_raw(0);
 
 	key_event = StartListener(0);
 	
+	printf("Starting main loop\n");
 	while(1){
 		DrawWindow(&double_fb,&MainWindow);
 
