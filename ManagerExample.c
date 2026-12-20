@@ -47,14 +47,16 @@ struct KeyboardEvent* key_event;
 
 int main(int argc, char** argv){
 	
-	struct dumb_framebuffer fb;
+	struct dumb_framebuffer front_fb;
+	struct dumb_framebuffer back_fb;
+	struct dumb_doublebuffer double_fb;
 
-	if (OpenFrameBuffer(argc, argv, &fb) != 1){
+	double_fb.front = &front_fb; double_fb.back = &back_fb; 
+
+	if (OpenFrameBuffer(argc, argv, &double_fb) != 1){
 		printf("Failed to open frame buffer");
 		return 1;
 	}
-
-	AssignFramebuffer(&fb);
 
 	struct DumbWindow MainWindow;
 	CreateWindow(&MainWindow,300, 300);
@@ -69,17 +71,17 @@ int main(int argc, char** argv){
 	memset(FrameBuffer.data, WindowColor,300*300*4);
 
 	uint8_t* colors;
-	ActivateFastBuffer(&fb);
+	ActivateFastBuffer(double_fb.back);
 
 	allocate_ARGB8888(colors, 255, 240, 20, 40);
-	DrawSquare(&fb,&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
+	DrawSquare(double_fb.back,&MainWindow,  20, 20, 40, 40, DRM_ARGB_8888, colors);
 
 	tty_raw(0);
 
 	key_event = StartListener(0);
 	
 	while(1){
-		DrawWindow(&MainWindow);
+		DrawWindow(&double_fb,&MainWindow);
 
 		HandleInput(key_event, &MainWindow);
 	}

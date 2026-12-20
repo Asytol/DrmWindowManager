@@ -33,6 +33,15 @@ struct crtc_encoder_combo {
 	uint32_t encoder;
 };
 
+struct dumb_doublebuffer {
+	struct dumb_framebuffer* front;
+	struct dumb_framebuffer* back;
+	struct crtc_encoder_combo crtc_encoder;
+	drmModeConnector* connector;
+	int drm_fd;
+};
+
+
 struct crtc_encoder_combo _GetConnectorCrtc(int drm_fd, drmModeRes* res, drmModeConnector* connector, uint32_t* taken_crtcs);
 
 void PrintDrmModeMode(drmModeModeInfoPtr infoPtr);
@@ -43,11 +52,10 @@ void PrintDrmResource(drmModeRes resource, int drm_fd);
 
 void PrintConnectorOptions(drmModeRes* res, int drm_fd);
 
-int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuffer* fb);
+int SwapFramebuffers(struct dumb_doublebuffer* double_buffer, int drm_fd);
 
-int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb);
+int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_doublebuffer *double_buffer);
 
-int Test(int test);
-
+int OpenFrameBuffer(int argc, char** argv, struct dumb_doublebuffer* double_buffer);
 
 #endif

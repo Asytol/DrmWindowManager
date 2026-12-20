@@ -26,12 +26,19 @@ struct dumb_framebuffer {
 
 	uint8_t* data; //al the pixels
 };
-*/
 
 struct crtc_encoder_combo {
 	uint32_t crtc;
 	uint32_t encoder;
 };
+
+struct dumb_doublebuffer {
+	struct dumb_framebuffer* front;
+	struct dumb_framebuffer* back;
+	struct crtc_encoder_combo crtc_encoder;
+	drmModeConnector* connector;
+};
+*/
 
 struct crtc_encoder_combo GetConnectorCrtc (int drm_fd, drmModeRes* res, drmModeConnector* connector, uint32_t* taken_crtcs){
 	printf("Searching for possible crtc..\n");
@@ -191,8 +198,22 @@ void PrintConnectorOptions(drmModeRes* res, int drm_fd){
 	}
 }
 
-int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuffer *fb){
+int SwapFramebuffers(struct dumb_doublebuffer* double_buffer, int drm_fd){
+	int Ret;
+	
+	struct dumb_framebuffer* CommitedBuffer = double_buffer->back;
+
+	Ret = drmModeSetCrtc(drm_fd, double_buffer->crtc_encoder.crtc, CommitedBuffer->id, 0, 0, &double_buffer->connector->connector_id, 1, &double_buffer->connector->modes[0]);
+	
+	double_buffer->back = double_buffer->front;
+	double_buffer->front = CommitedBuffer;
+
+	return Ret;
+}
+
+int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_doublebuffer *double_buffer){
 	int ret;
+	struct dumb_framebuffer* fb = double_buffer->front;
 
 	struct drm_mode_create_dumb create = {
 		.width = width,
@@ -225,6 +246,8 @@ int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuff
 	printf("stride: %d\n",fb -> stride);
 	printf("frame buffer created\n");
 
+	memcpy(double_buffer->back, double_buffer->front, sizeof(*double_buffer->front));
+
 	ret = drmModeAddFB2(drm_fd, width, height, DRM_FORMAT_XRGB8888, handles, strides, offsets, &fb -> id, 0);
 	if (ret < 0){
 		printf("failed to add framebuffer\n");
@@ -243,7 +266,13 @@ int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuff
 
 	fb -> data = mmap(0, fb -> size, PROT_READ | PROT_WRITE, MAP_SHARED, drm_fd, map.offset);
 	if (!fb -> data) {
-		printf("failed to mmap fb\n");
+		printf("failed to mmap front fb\n");
+		exit(0);
+	}
+
+	double_buffer->back -> data = mmap(0, fb->size, PROT_READ | PROT_WRITE, MAP_SHARED, drm_fd, map.offset);
+	if (!double_buffer->back -> data) {
+		printf("failed to mmap back fb\n");
 		exit(0);
 	}
 
@@ -255,8 +284,10 @@ int create_fb(int drm_fd, uint32_t width, uint32_t height, struct dumb_framebuff
 }
 
 
-int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
-	
+int OpenFrameBuffer(int argc, char** argv, struct dumb_doublebuffer* double_buffer){
+	//
+	// ---------------------------------------------------------
+	//opens the dri folder to get cards
 	DIR *d;
 	struct dirent *dir;
 	d = opendir("/dev/dri");
@@ -269,6 +300,7 @@ int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
 		exit(1);
 	}
 
+	//finds first available card in dri folder
 	printf("/dev/dri folder:\n");
 	while((dir = readdir(d)) != NULL){
 		printf("%s\n", dir->d_name);
@@ -283,13 +315,19 @@ int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
 	closedir(d);
 	
 	printf("card path: %s\n", CardPath);
+	//
+	// ---------------------------------------------------------
+	//
+
 	int ptr = open(CardPath, O_RDWR | O_NONBLOCK);
 
+	struct dumb_framebuffer* fb = double_buffer->front;
 	drmModeRes* resource = drmModeGetResources(ptr);
 
-	//PrintDrmResource(*resource, ptr);
 	PrintConnectorOptions(resource, ptr);
 
+	// ---------------------------------------------------------
+	//Queries the user for the display:
 	int num;
 	uint32_t taken_crtcs = 0;
 	printf("select display to print to: ");
@@ -300,57 +338,19 @@ int OpenFrameBuffer(int argc, char** argv, struct dumb_framebuffer* fb){
 	struct crtc_encoder_combo combo = GetConnectorCrtc(ptr, resource, connector, &taken_crtcs);
 	printf("selecting best resolution mode.\n");
 	drmModeModeInfo modeInfo = connector -> modes[0];
+	// ---------------------------------------------------------
 
 	printf("Creating dumb framebuffer with res: (%d, %d)...\n", modeInfo.hdisplay, modeInfo.vdisplay);
 
-	create_fb(ptr, modeInfo.hdisplay, modeInfo.vdisplay, fb);
+	create_fb(ptr, modeInfo.hdisplay, modeInfo.vdisplay, double_buffer);
 
 	drmModeSetCrtc(ptr, combo.crtc, fb -> id, 0, 0, &connector -> connector_id, 1, &connector -> modes[0]);
 
-	printf("sett crtc to connector\n");
+	printf("set crtc to connector\n");
+
+	double_buffer->connector = connector;
+	double_buffer->crtc_encoder = combo;
+	double_buffer->drm_fd = ptr;
 
 	return 1;
 }
-
-int Test(int test){
-	printf("%d\n",test);
-};
-
-//#define DRM_FORMAT_XRGB8888 0
-
-/*
-int main(int argc, char** argv){
-
-	int ptr = open("/dev/dri/card0",O_RDWR | O_NONBLOCK);
-
-	d/rmM99eRes* resource = drmModeGetResources(ptr);
-
-	//PrintDrmResource(*resource, ptr);
-	PrintConnectorOptions(resource, ptr);
-
-	int num;
-	uint32_t taken_crtcs = 0;
-	printf("select display to print to: ");
-	scanf("%d",&num);
-
-	drmModeConnector* connector = drmModeGetConnector(ptr, resource -> connectors[num]);
-
-	struct crtc_encoder_combo combo = GetConnectorCrtc(ptr, resource, connector, &taken_crtcs);
-	printf("selecting best resolution mode.\n");
-	drmModeModeInfo modeInfo = connector -> modes[0];
-
-	p/rin99("Creating dumb framebuffer with res: (%d, %d)...\n", modeInfo.hdisplay, modeInfo.vdisplay);
-	struct dumb_framebuffer fb = {};
-
-	create_fb(ptr, modeInfo.hdisplay, modeInfo.vdisplay, &fb);
-
-	drmModeSetCrtc(ptr, combo.crtc, fb.id, 0, 0, &connector -> connector_id, 1, &connector -> modes[0]);
-
-	printf("set crtc to connector\n");
-
-	while(true){
-
-	}
-
-	return 1;
-}*/
